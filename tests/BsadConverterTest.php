@@ -4,6 +4,7 @@ namespace NobelzSushank\Bsad\Tests;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use NobelzSushank\Bsad\BsadServiceProvider;
 use NobelzSushank\Bsad\Converters\BsadConverter;
 use NobelzSushank\Bsad\Formatting\Formatter;
@@ -165,6 +166,44 @@ class BsadConverterTest extends TestCase
         $out = $fmt->formatAd($ad, 'Y-m-d', 'np', true);
 
         $this->assertSame('१९४३-०४-१४', $out);
+    }
+
+    public function test_update_command_downloads_dataset(): void
+    {
+        $path = $this->app['config']->get('bsad.data_path');
+
+        $json = json_encode([
+            'meta' => [
+                'tz' => 'Asia/Kathmandu',
+                'ad_anchor' => '1943-04-14',
+                'bs_anchor' => [
+                    'y' => 2000,
+                    'm' => 1,
+                    'd' => 1,
+                ],
+                'source' => 'TEST',
+                'version' => 'test-2.0',
+            ],
+            'years' => [
+                2000 => [30, 32, 31, 31, 30, 30, 29, 30, 29, 30, 29, 30],
+            ],
+        ]);
+
+        Http::fake([
+            'example.com/*' => Http::response($json, 200),
+        ]);
+
+        $this->artisan('bs:update-data', [
+            '--url' => 'https://example.com/bsad.json',
+            '--path' => $path,
+        ])
+            ->assertExitCode(0);
+
+        $this->assertFileExists($path);
+
+        $saved = json_decode(file_get_contents($path), true);
+
+        $this->assertSame('test-2.0', $saved['meta']['version']);
     }
 
 }

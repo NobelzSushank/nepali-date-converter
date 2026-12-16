@@ -25,8 +25,20 @@ That means **your app can patch/update the calendar data manually** at any time 
 ## Requirements
 
 - PHP **8.1+**
-- Laravel **9 / 10 / 11 / 12**
+- Laravel **9 / 10 / 11 / 12** / 13
 - `nesbot/carbon` **^2 | ^3**
+
+---
+
+## Laravel Compatibility
+
+| Laravel | Supported |
+|---------|-----------|
+| 9.x     | Yes       |
+| 10.x    | Yes       |
+| 11.x    | Yes       |
+| 12.x    | Yes       |
+| 13.x    | Yes       |
 
 ---
 

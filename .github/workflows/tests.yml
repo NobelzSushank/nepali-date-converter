@@ -1,0 +1,57 @@
+
+name: Package Tests
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+  pull_request:
+
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Laravel ${{ matrix.laravel }} / PHP ${{ matrix.php }}
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - laravel: 12
+            php: "8.2"
+            testbench: "^10.0"
+
+          - laravel: 13
+            php: "8.3"
+            testbench: "^11.0"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate Composer
+        run: composer validate --no-check-publish
+
+      - name: Configure Testbench version
+        run: |
+          composer require --dev \
+            "orchestra/testbench:${{ matrix.testbench }}" \
+            --no-update
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --with-all-dependencies
+
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
