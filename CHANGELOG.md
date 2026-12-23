@@ -6,6 +6,8 @@ The format is based on **Keep a Changelog**, and this project adheres to **Seman
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Added
 - `getStartOfDay()` and `getEndOfDay()`: get the first and last day of a month for the Nepali (`'np'`) or English (`'en'`) calendar.
   - The locale is the last argument; if omitted, `config('bsad.locale')` is used.
