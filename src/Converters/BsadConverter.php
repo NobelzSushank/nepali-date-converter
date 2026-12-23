@@ -132,6 +132,132 @@ class BsadConverter
         return (string)$this->adToBs($ad, $month, $day);
     }
 
+    /**
+     * First day of a month for the Nepali ('np') or English ('en') calendar.
+     *
+     * The LAST argument is the locale; if omitted, config('bsad.locale') is used.
+     * Everything before it selects the month:
+     *
+     * - getStartOfDay('np')                  current month
+     * - getStartOfDay('03', 'np')            month 03 of the current year
+     * - getStartOfDay('2083', '03', 'np')    year + month
+     * - getStartOfDay('2083-03', 'np')       'YYYY-MM'
+     * - getStartOfDay('2083-03-2', 'np')     full date (only its month is used)
+     *
+     * 'np' returns a BsDate (e.g. 2083-03-01).
+     * 'en' returns a CarbonImmutable at 00:00:00.
+     *
+     * @throws RuntimeException
+     */
+    public function startOfDay(string|int ...$args): BsDate|CarbonImmutable
+    {
+        return $this->monthBoundary($args, false);
+    }
+
+    /**
+     * Last day of a month for the Nepali ('np') or English ('en') calendar.
+     * Takes the same arguments as getStartOfDay().
+     *
+     * 'np' returns a BsDate (e.g. 2083-03-32).
+     * 'en' returns a CarbonImmutable at 23:59:59.
+     *
+     * @throws RuntimeException
+     */
+    public function getEndOfDay(string|int ...$args): BsDate|CarbonImmutable
+    {
+        return $this->monthBoundary($args, true);
+    }
+
+    /**
+     * @param array<int, string|int> $args
+     */
+    private function monthBoundary(array $args, bool $end): BsDate|CarbonImmutable
+    {
+        $args = array_values($args);
+
+        // The locale is always the last argument, when present.
+        $locale = null;
+
+        if ($args !== [] && in_array(strtolower((string) end($args)), ['np', 'en'], true)) {
+            $locale = strtolower((string) array_pop($args));
+        }
+
+        $locale ??= (string) config('bsad.locale', 'en');
+
+        if (count($args) > 3) {
+            throw new RuntimeException("Too many arguments. Use ([year, month | 'YYYY-MM' | 'YYYY-MM-DD',] locale).");
+        }
+
+        [$y, $m, $d] = $this->parseMonthArgs($args);
+
+        if ($locale === 'np') {
+            $today = ($y === null || $m === null) ? $this->adToBs(CarbonImmutable::now($this->idx->tz)) : null;
+            $y ??= $today->year;
+            $m ??= $today->month;
+
+            // Validates year range, month (1-12) and, if given, the day.
+            $this->assertValidBs($y, $m, $d ?? 1);
+
+            return new BsDate($y, $m, $end ? $this->idx->daysInMonth($y, $m) : 1);
+        }
+
+        $now = CarbonImmutable::now($this->idx->tz);
+        $y ??= $now->year;
+        $m ??= $now->month;
+
+        if ($m < 1 || $m > 12 || $y < 1 || $y > 9999) {
+            throw new RuntimeException("Invalid AD year/month: {$y}-{$m}.");
+        }
+        if ($d !== null && !checkdate($m, $d, $y)) {
+            throw new RuntimeException("Invalid AD date: {$y}-{$m}-{$d}.");
+        }
+
+        $month = CarbonImmutable::create($y, $m, 1, 0, 0, 0, $this->idx->tz);
+
+        return $end ? $month->endOfMonth()->endOfDay() : $month->startOfMonth()->startOfDay();
+
+    }
+
+    /**
+     * Turn the month arguments into [year|null, month|null, day|null].
+     * Null year/month means "use the current one".
+     *
+     * @param array<int, string|int> $args
+     * @return array{0:?int,1:?int,2:?int}
+     * @throws RuntimeException
+     */
+    private function parseMonthArgs(array $args): array
+    {
+        foreach ($args as $a) {
+            if (!preg_match('/^\d{1,4}(\D+\d{1,2}){0,2}$/', trim((string) $a))) {
+                throw new RuntimeException("Invalid month input: {$a}");
+            }
+        }
+
+        if (count($args) === 0) {
+            return [null, null, null];
+        }
+
+        if (count($args) === 1) {
+            $s = trim((string) $args[0]);
+
+            // '03' => month only
+            if (preg_match('/^\d{1,2}$/', $s)) {
+                return [null, (int) $s, null];
+            }
+
+            // '2083-03' or '2083-03-2'
+            if (preg_match('/^(\d{4})\D+(\d{1,2})(?:\D+(\d{1,2}))?$/', $s, $p)) {
+                return [(int) $p[1], (int) $p[2], isset($p[3]) ? (int) $p[3] : null];
+            }
+
+            throw new RuntimeException("Invalid month input: use a month (1-12), YYYY-MM or YYYY-MM-DD. Given: {$s}");
+        }
+
+        // (year, month [, day])
+        return [(int) $args[0], (int) $args[1], isset($args[2]) ? (int) $args[2] : null];
+    }
+
     private function normalizeBsInput(int|string|array|BsDate $bs, ?int $month, ?int $day): array
     {
         if ($bs instanceof BsDate) {

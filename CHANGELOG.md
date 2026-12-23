@@ -7,6 +7,22 @@ The format is based on **Keep a Changelog**, and this project adheres to **Seman
 ## [Unreleased]
 
 ### Added
+- `getStartOfDay()` and `getEndOfDay()`: get the first and last day of a month for the Nepali (`'np'`) or English (`'en'`) calendar.
+  - The locale is the last argument; if omitted, `config('bsad.locale')` is used.
+  - Accepts nothing (current month), a month (`'03'`), year + month (`'2083', '03'`), `'YYYY-MM'`, or a full date (`'YYYY-MM-DD'`).
+  - `'np'` returns a `BsDate`; `'en'` returns a `CarbonImmutable` (start `00:00:00`, end `23:59:59`).
+
+### Changed
+- Composer compatibility expanded to support Laravel **9–12**:
+  - `illuminate/support`: `^9.0|^10.0|^11.0|^12.0|^13.0`
+  - `illuminate/console`: `^9.0|^10.0|^11.0|^12.0|^13.0`
+- Carbon compatibility expanded for Laravel 12:
+  - `nesbot/carbon`: `^2.0|^3.0`
+- Documentation updated for Packagist install flow and storage dataset editing guidance.
+
+---
+
+### [1.0.0] - 2026-03-02
 - Storage-based dataset workflow: runtime reads from `storage/app/bsad/bsad.json` so applications can patch calendar data without editing `vendor/` files.
 - Flexible input support for conversion methods:
   - **BS → AD** accepts ints `(y,m,d)`, `BsDate`, list arrays, associative arrays, and `"YYYY-MM-DD"`-style strings (also `/`, `.`, spaces).
@@ -27,11 +43,6 @@ The format is based on **Keep a Changelog**, and this project adheres to **Seman
 - Carbon compatibility expanded for Laravel 12:
   - `nesbot/carbon`: `^2.0|^3.0`
 - Documentation updated for Packagist install flow and storage dataset editing guidance.
-
----
-
-### [0.2.2] - 2026-03-02
-- Minor bug fixes and improvement.
 
 ---
 
