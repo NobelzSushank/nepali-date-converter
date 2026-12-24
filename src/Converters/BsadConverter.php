@@ -149,7 +149,7 @@ class BsadConverter
      *
      * @throws RuntimeException
      */
-    public function startOfDay(string|int ...$args): BsDate|CarbonImmutable
+    public function getStartOfDay(string|int ...$args): BsDate|CarbonImmutable
     {
         return $this->monthBoundary($args, false);
     }
