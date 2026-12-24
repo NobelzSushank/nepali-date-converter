@@ -19,14 +19,27 @@ That means **your app can patch/update the calendar data manually** at any time 
 - ✅ Output in **English or Nepali** (month names + weekday names)
 - ✅ Optional **Nepali digits** output
 - ✅ Clean API designed to be easy to extend (more tokens/locales later)
+- ✅ Get the **start and end day of any month** (Nepali or English calendar)
 
 ---
 
 ## Requirements
 
 - PHP **8.1+**
-- Laravel **9 / 10 / 11 / 12**
+- Laravel **9 / 10 / 11 / 12 / 13**
 - `nesbot/carbon` **^2 | ^3**
+
+---
+
+## Laravel Compatibility
+
+| Laravel | Supported |
+|---------|-----------|
+| 9.x     | Yes       |
+| 10.x    | Yes       |
+| 11.x    | Yes       |
+| 12.x    | Yes       |
+| 13.x    | Yes       |
 
 ---
 
@@ -258,6 +271,52 @@ $bs = $ad->toBs(); // -> BsDate
 echo $ad->formatBs('Y F d, l', 'np', true);           // AD -> BS -> formatted
 echo $ad->formatAdLocalized('Y F d, l', 'np', true);  // AD formatting w/ NP month+weekday + Nepali digits
 ```
+
+---
+
+## Start & End Day of a Month
+
+`getStartOfDay()` and `getEndOfDay()` return the first and last day of a month.
+The **last argument is the calendar**: `'np'` for the Nepali (BS) month, `'en'` for the English (AD) month.
+If you leave it out, `config('bsad.locale')` is used.
+
+```php
+use NobelzSushank\Bsad\Facades\NepaliDateConverter;
+
+// Current running month
+NepaliDateConverter::getStartOfDay('np');   // e.g. 2082-11-01
+NepaliDateConverter::getEndOfDay('np');     // e.g. 2082-11-30
+NepaliDateConverter::getStartOfDay('en');   // e.g. 2026-02-01 00:00:00
+NepaliDateConverter::getEndOfDay('en');     // e.g. 2026-02-28 23:59:59
+
+// Month only (uses the current year)
+NepaliDateConverter::getStartOfDay('03', 'np');
+NepaliDateConverter::getEndOfDay('07', 'en');
+
+// Year + month
+NepaliDateConverter::getStartOfDay('2083', '03', 'np');   // 2083-03-01
+NepaliDateConverter::getEndOfDay('2083', '03', 'np');     // 2083-03-32
+NepaliDateConverter::getEndOfDay('2026', '07', 'en');     // 2026-07-31 23:59:59
+
+// "YYYY-MM"
+NepaliDateConverter::getStartOfDay('2083-03', 'np');
+NepaliDateConverter::getEndOfDay('2026-07', 'en');
+
+// Full date (only its month is used; the day must still be valid)
+NepaliDateConverter::getStartOfDay('2083-03-2', 'np');
+NepaliDateConverter::getEndOfDay('2026-07-12', 'en');
+```
+
+| Locale | Returns | Time |
+|--------|---------|------|
+| `'np'` | `BsDate` (use `->toAd()` for the AD date) | n/a |
+| `'en'` | `CarbonImmutable` in the dataset timezone | start `00:00:00`, end `23:59:59` |
+
+Notes:
+
+- The Nepali month length comes from your dataset, so it can be 29–32 days.
+- A single value such as `'03'` is always treated as a **month**. To pick a specific year, pass year and month, or use `'YYYY-MM'`.
+- A `RuntimeException` is thrown for an invalid month or date, or for a BS year outside your dataset's range.
 
 ---
 

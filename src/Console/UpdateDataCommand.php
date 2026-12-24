@@ -14,7 +14,7 @@ class UpdateDataCommand extends Command
 
     public function handle(): int
     {
-        $url = $this->option('url') ?: config('bsad.data_url');
+        $url = $this->option('url') ?: config('bsad.update_url');
         $path = $this->option('path') ?: config('bsad.data_path');
 
         if ($url) {
